@@ -44,7 +44,22 @@ if setupError:
     print("ERROR: Setup failed. Exiting.")
     sys.exit(1)
 
-ssm = boto3.client('ssm')
+
+if config[args.profile]['rolearn']:
+    sts = boto3.client('sts')
+    assumedRoleObject = sts.assume_role(
+        RoleArn=config[args.profile]['rolearn'],
+        RoleSessionName="ParamPusherSession"
+    )
+    credentials=assumedRoleObject['Credentials']
+    ssm = boto3.client(
+        'ssm',
+        aws_access_key_id=credentials['AccessKeyId'],
+        aws_secret_access_key=credentials['SecretAccessKey'],
+        aws_session_token=credentials['SessionToken']
+    )
+else:
+   ssm = boto3.client('ssm') 
 
 secretsPath = Path(args.secrets)
 yaml = YAML(typ='safe')
