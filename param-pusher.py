@@ -44,28 +44,28 @@ if setupError:
     print("ERROR: Setup failed. Exiting.")
     sys.exit(1)
 
-
 ssm = boto3.client('ssm')
-
-    
 
 secretsPath = Path(args.secrets)
 yaml = YAML(typ='safe')
 yaml.default_flow_style = False
 secretsData = yaml.load(secretsPath)
+
 flatSecrets = {}
-for key in secretsData:
-    tmpDict = getPaths(key, '', '/')
+
+for k in secretsData:
+    tmpDict = getPaths(k, '', '/')
     flatSecrets = {**flatSecrets, **tmpDict}
 
-for s in flatSecrets:
-    p = config[args.profile]['basepath'] + "/" + s
+for k, v in flatSecrets.items():
+    p = config[args.profile]['basepath'] + "/" + k
     resultMessage = "Putting secret " + p
-    paramArgs = dict(Name=p,
-            Description='Managed by param-pusher',
-            Value=flatSecrets[s],
-            Type='SecureString',
-            Overwrite=True
+    paramArgs = dict(
+        Name=p,
+        Description='Managed by param-pusher',
+        Value=v,
+        Type='SecureString',
+        Overwrite=True
     )
     if config[args.profile]['keyId']:
         paramArgs['KeyId'] = config[args.profile]['keyId']
@@ -77,11 +77,4 @@ for s in flatSecrets:
     else:
         resultMessage += "Error: " + response
     print(resultMessage)
-
-
-
-
-
-
-
 
