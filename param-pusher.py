@@ -63,7 +63,7 @@ for s in flatSecrets:
     resultMessage = "Putting secret " + p
     paramArgs = dict(Name=p,
             Description='Managed by param-pusher',
-            Value=s,
+            Value=flatSecrets[s],
             Type='SecureString',
             Overwrite=True
     )
