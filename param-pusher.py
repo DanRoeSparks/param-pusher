@@ -61,25 +61,16 @@ for key in secretsData:
 for s in flatSecrets:
     p = config[args.profile]['basepath'] + "/" + s
     resultMessage = "Putting secret " + p
-
+    paramArgs = dict(Name=p,
+            Description='Managed by param-pusher',
+            Value=s,
+            Type='SecureString',
+            Overwrite=True
+    )
     if config[args.profile]['keyId']:
-        response = ssm.put_parameter(
-            Name=p,
-            Description='Managed by param-pusher',
-            Value=s,
-            Type='SecureString',
-            KeyId=config[args.profile]['keyId'],
-            Overwrite=True
-        )
-    else:
-        response = ssm.put_parameter(
-            Name=p,
-            Description='Managed by param-pusher',
-            Value=s,
-            Type='SecureString',
-            Overwrite=True
-        )
-
+        paramArgs['KeyId'] = config[args.profile]['keyId']
+    
+    response = ssm.put_parameter(**paramArgs)
     
     if response['ResponseMetadata']['HTTPStatusCode'] == 200:
         resultMessage += "... Success"
