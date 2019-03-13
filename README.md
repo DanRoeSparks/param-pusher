@@ -40,6 +40,8 @@ The config file uses profile blocks. Specify a profile with the `-p` or `--profi
 
 e.g. `python param-pusher.py -p example-profile`
 
+The `DEFAULTS` profile will override any unset values in your profile
+
 Uses ConfigParser https://docs.python.org/3/library/configparser.html
 
 ```
