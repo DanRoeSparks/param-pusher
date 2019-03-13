@@ -111,3 +111,5 @@ if 'strings' in secretsData:
 if 'files' in secretsData:
     fileSecrets = secretsData.get('files')
     putParams(fileSecrets, True)
+print("Done.")
+
