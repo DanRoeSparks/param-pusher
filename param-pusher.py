@@ -17,11 +17,51 @@ def getPaths(d, parentKey='', separator='/'):
             items.append((newKey, v))
     return dict(items)
 
+def putParams(secrets, asFiles=False):
+    secretType = "string"
+    if asFiles:
+        secretType = "file"
+    print("Processing " + secretType + "s block...")
+    if not secrets:
+        print("Nothing to push: " + secretType + "s block is empty")
+        return 1
+    flatSecrets = {}
+    for k in secrets:
+        tmpDict = getPaths(k, '', '/')
+        flatSecrets = {**flatSecrets, **tmpDict}
+
+    for k, v in flatSecrets.items():
+        value = v
+        if asFiles:
+            file = open(v,"r")
+            fileContents = file.read()
+            value = fileContents
+        path = config[args.profile]['basepath'] + "/" + k
+        resultMessage = "Putting secret " + path + " as " + secretType
+        paramArgs = dict(
+            Name=path,
+            Description='Added by param-pusher',
+            Value=value,
+            Type='SecureString',
+            Overwrite=True
+        )
+        if config[args.profile]['keyId']:
+            paramArgs['KeyId'] = config[args.profile]['keyId']
+        
+        response = ssm.put_parameter(**paramArgs)
+        
+        if response['ResponseMetadata']['HTTPStatusCode'] == 200:
+            resultMessage += "... Success"
+        else:
+            resultMessage += "Error: " + response
+        print(resultMessage)
+    return 0
+
 
 ap = argparse.ArgumentParser()
-ap.add_argument("-c", "--config", help="The config file to use", default="pp.ini")
+ap.add_argument("-c", "--config", help="The config file to use", default="config/pp.ini")
 ap.add_argument("-p", "--profile", help="The profile in config file to use", default="DEFAULT")
-ap.add_argument("-s", "--secrets", help="The secrets file", default="secrets.yml")
+ap.add_argument("-s", "--secrets", help="The secrets file", default="secrets/secrets.yml")
 args = ap.parse_args()
 
 setupError = False
@@ -65,31 +105,9 @@ secretsPath = Path(args.secrets)
 yaml = YAML(typ='safe')
 yaml.default_flow_style = False
 secretsData = yaml.load(secretsPath)
-
-flatSecrets = {}
-
-for k in secretsData:
-    tmpDict = getPaths(k, '', '/')
-    flatSecrets = {**flatSecrets, **tmpDict}
-
-for k, v in flatSecrets.items():
-    p = config[args.profile]['basepath'] + "/" + k
-    resultMessage = "Putting secret " + p
-    paramArgs = dict(
-        Name=p,
-        Description='Managed by param-pusher',
-        Value=v,
-        Type='SecureString',
-        Overwrite=True
-    )
-    if config[args.profile]['keyId']:
-        paramArgs['KeyId'] = config[args.profile]['keyId']
-    
-    response = ssm.put_parameter(**paramArgs)
-    
-    if response['ResponseMetadata']['HTTPStatusCode'] == 200:
-        resultMessage += "... Success"
-    else:
-        resultMessage += "Error: " + response
-    print(resultMessage)
-
+if 'strings' in secretsData:
+    stringSecrets = secretsData.get('strings')
+    putParams(stringSecrets)
+if 'files' in secretsData:
+    fileSecrets = secretsData.get('files')
+    putParams(fileSecrets, True)
