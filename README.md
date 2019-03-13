@@ -109,4 +109,8 @@ This will create the following secrets in Param Store:
 * $BASEPATH/mangodb/cacert
 
 
+## License
 
+GNU General Public License v3.0
+
+See COPYING to see the full text.
